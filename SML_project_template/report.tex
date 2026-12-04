@@ -1,0 +1,270 @@
+\documentclass{article}
+
+
+\PassOptionsToPackage{square,comma,numbers,sort&compress}{natbib}
+
+% Keep this line uncomment in the first submission
+\usepackage{neurips_2024}
+
+%Uncomment this line for the second submission
+%\usepackage[final]{neurips_2024}
+
+
+
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage[utf8]{inputenc} % allow utf-8 input
+\usepackage[T1]{fontenc}    % use 8-bit T1 fonts
+\usepackage{hyperref}       % hyperlinks
+\usepackage{url}            % simple URL typesetting
+\usepackage{booktabs}       % professional-quality tables
+\usepackage{amsfonts}       % blackboard math symbols
+\usepackage{amsmath}
+\usepackage{nicefrac}       % compact symbols for 1/2, etc.
+\usepackage{microtype}      % microtypography
+\usepackage{xcolor}         % colors
+
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+\usepackage{listings}
+\lstdefinestyle{mystyle}{
+backgroundcolor=\color{backcolour},
+commentstyle=\color{codegreen},
+keywordstyle=\color{magenta},
+numberstyle=\tiny\color{codegray},
+stringstyle=\color{codepurple},
+basicstyle=\footnotesize\ttfamily,
+breakatwhitespace=false,
+breaklines=true, captionpos=b,
+keepspaces=true, numbers=left,
+numbersep=5pt, showspaces=false,
+showstringspaces=false,
+showtabs=false, tabsize=2,
+}
+\lstset{style=mystyle}
+
+\bibliographystyle{abbrvnat}
+
+% Red placeholder for text you still have to write yourselves. Remove all before submitting.
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+
+\title{Do we need more bikes?\\
+Project in Statistical Machine Learning}
+
+% Names are hidden in draft mode; do not add them for the anonymous submission.
+\author{
+  Anonymous
+}
+\makeatletter
+\renewcommand{\@noticestring}{}
+\makeatother
+
+\begin{document}
+
+
+\maketitle
+\begin{abstract}
+\todo{2--3 sentences: problem, methods tried, chosen model and its holdout F1.} Number of group members: \textbf{2}
+\end{abstract}
+
+
+% =====================================================================
+\section{Introduction}
+\todo{Introduce the problem in your own words.}
+% Notes:
+% - Capital Bikeshare, Washington D.C.; predict whether an hour needs more bikes (binary).
+% - 1600 labelled hourly observations, 15 input features (time + weather).
+% - Classes are imbalanced: only 18% of hours are high demand -> accuracy alone is misleading.
+% - We compare logistic regression and KNN against a naive baseline.
+
+
+% =====================================================================
+\section{Data analysis}
+% All EDA uses only the 1280 training rows (train_raw.csv), never the holdout.
+
+\paragraph{Feature types.}
+Numerical: \texttt{temp}, \texttt{dew}, \texttt{humidity}, \texttt{precip}, \texttt{snow}, \texttt{snowdepth}, \texttt{windspeed}, \texttt{cloudcover}, \texttt{visibility}.
+Categorical: \texttt{hour\_of\_day}, \texttt{day\_of\_week}, \texttt{month}, \texttt{holiday}, \texttt{weekday}, \texttt{summertime}.
+\todo{Why hour/day/month are treated as categorical even though they are stored as integers.}
+% Notes / data quirks:
+% - snow is 0 in every training row -> carries no information.
+% - weekday is exactly day_of_week < 5 (redundant).
+% - dew and temp are strongly correlated (r = 0.87).
+% - month runs 1..12 in the data (instructions say 0..12).
+
+\begin{figure}[!ht]
+     \centering
+     \begin{subfigure}{0.32\textwidth}
+         \centering
+         \includegraphics[width=\textwidth]{figures/hour.pdf}
+         \caption{Hour of day}
+         \label{fig:hour}
+     \end{subfigure}
+     \hfill
+     \begin{subfigure}{0.32\textwidth}
+         \centering
+         \includegraphics[width=\textwidth]{figures/month.pdf}
+         \caption{Month}
+         \label{fig:month}
+     \end{subfigure}
+     \hfill
+     \begin{subfigure}{0.32\textwidth}
+         \centering
+         \includegraphics[width=\textwidth]{figures/temp.pdf}
+         \caption{Temperature}
+         \label{fig:temp}
+     \end{subfigure}
+        \caption{\todo{caption} Share of high-demand hours in the training data.}
+        \label{fig:eda}
+\end{figure}
+
+\paragraph{Hours, weeks and months.}
+\todo{Describe the trends in Figure~\ref{fig:eda}a and b.}
+% Notes (Figure 1a, 1b):
+% - Hours 0-6 and 21-23: never high demand (share 0.00).
+% - Working days: two peaks, 8:00 (0.39) and 18:00 (0.81, highest), commuter pattern.
+% - Weekends/holidays: one broad midday peak, 12:00 (0.72) and 15:00 (0.82).
+% - Day of week: Mon-Fri 0.14-0.17, Saturday 0.28, Sunday 0.21.
+% - Month: lowest Dec/Jan (0.04), Feb 0.06; highest Apr (0.29), Jun (0.30), Sep (0.31).
+% - Summertime 0.24 vs not summertime 0.06.
+
+\paragraph{Weekdays vs.\ holidays.}
+\todo{Describe the difference.}
+% Notes (share high demand, count):
+% - Working day: 0.154 (135/876)
+% - Weekend:     0.242 (88/363)
+% - Holiday:     0.171 (7/41)  -- few holiday rows, so uncertain.
+% - Overall demand is higher on weekends, but the *timing* differs (see Fig 1a).
+
+\paragraph{Weather.}
+\todo{Describe the weather effects.}
+% Notes:
+% - Rain (precip > 0): 0.056 (7/124) vs dry 0.193 (223/1156).
+%   Same during daytime 8-19h: rain 0.115 vs dry 0.383.
+% - Snow on the ground (snowdepth > 0): 0 of 46 hours were high demand.
+% - Temperature (Fig 1c): median 22.6 C in high-demand hours vs 13.3 C in low.
+% - Humidity: median 49.4% (high) vs 69.2% (low).
+% - Correlation with label: temp +0.32, humidity -0.31, hour +0.24, summertime +0.22.
+
+
+% =====================================================================
+\section{Methods}
+
+\paragraph{Shared preprocessing and evaluation.}
+\todo{Describe the setup in your own words.}
+% Notes (same for all models, done in split.py):
+% - Label mapped: low_bike_demand -> 0, high_bike_demand -> 1.
+% - 80/20 stratified split, random_state = 42 -> train (1280 rows) / holdout (320 rows, 58 high).
+% - One-hot encoding of hour_of_day, day_of_week, month -> 55 input columns.
+% - Features standardised (zero mean, unit variance) inside each model pipeline.
+% - Tuning: grid search with 5-fold CV on train, scoring = F1.
+% - Metrics: accuracy, F1, recall, precision. F1 chosen because of class imbalance.
+% - Model comparison is done on the holdout set only (same for all models).
+
+\paragraph{Naive baseline.}
+\todo{One sentence.}
+% Always predicts low demand (the majority class).
+
+\paragraph{Logistic regression.}
+\todo{Describe the method in your own words.}
+The model gives the probability of high demand as
+\begin{equation}\label{eq:logreg}
+    p(y=1\mid\mathbf{x}) = \frac{1}{1+e^{-\boldsymbol{\theta}^\top\mathbf{x}}},
+\end{equation}
+and $\boldsymbol{\theta}$ is found by minimising the regularised cross-entropy loss
+\begin{equation}\label{eq:logloss}
+    \frac{1}{2}\lVert\boldsymbol{\theta}\rVert_2^2 + C\sum_{i=1}^{n}\ln\!\left(1+e^{-\tilde y_i\boldsymbol{\theta}^\top\mathbf{x}_i}\right), \qquad \tilde y_i\in\{-1,1\}.
+\end{equation}
+A point is classified as high demand if $p(y=1\mid\mathbf{x})>0.5$.
+% Notes:
+% - C = inverse regularisation strength. Grid: 0.001, 0.01, 0.1, 1, 10, 100. Best: C = 10.
+% - Why one-hot helps: a single weight on hour_of_day can only make demand rise/fall
+%   monotonically with the hour; one weight per hour can model the 8:00 and 18:00 peaks.
+%   Holdout F1 went from 0.529 (raw) to 0.720 (one-hot).
+
+\paragraph{k-nearest neighbours.}
+\todo{Describe the method in your own words.}
+For a new point $\mathbf{x}_\star$, let $\mathcal{N}_k(\mathbf{x}_\star)$ be the $k$ training points closest to it. The prediction is the class with the largest weighted vote,
+\begin{equation}\label{eq:knn}
+    \hat y(\mathbf{x}_\star) = \arg\max_{c}\sum_{i\in\mathcal{N}_k(\mathbf{x}_\star)} w_i\,\mathbb{I}\{y_i=c\}, \qquad
+    w_i = \frac{1}{d(\mathbf{x}_\star,\mathbf{x}_i)}, \qquad
+    d(\mathbf{x}_\star,\mathbf{x}_i) = \sum_{j=1}^{p}\lvert x_{\star j}-x_{ij}\rvert .
+\end{equation}
+% Notes:
+% - Grid: k in {1,3,5,7,11,15,21,31}, weights uniform/distance, metric euclidean/manhattan.
+% - Best: k = 7, distance weights, Manhattan distance.
+% - Standardisation matters because KNN is distance based.
+% - With raw (not one-hot) features KNN got holdout F1 0.680; with one-hot 0.653.
+%   One-hot makes hour 7 and hour 8 as far apart as hour 7 and hour 20.
+
+
+% =====================================================================
+\section{Results}
+
+\begin{table}[!ht]
+  \caption{Performance on the holdout set (320 rows, 58 high demand) and 10-fold CV on the training set (mean $\pm$ std). TP/FP = high-demand hours correctly / wrongly predicted.}
+  \label{tab:results}
+  \centering
+  \small
+  \begin{tabular}{lcccccc}
+    \toprule
+    & \multicolumn{4}{c}{Holdout} & & \\
+    \cmidrule(r){2-5}
+    Model & Accuracy & F1 & Recall & Precision & TP / FP & CV F1 \\
+    \midrule
+    Naive (always low)  & 0.819 & 0.000 & 0.000 & 0.000 & 0 / 0  & -- \\
+    Logistic regression & \textbf{0.912} & \textbf{0.720} & \textbf{0.621} & \textbf{0.857} & 36 / 6 & 0.635 $\pm$ 0.078 \\
+    KNN                 & 0.891 & 0.653 & 0.569 & 0.767 & 33 / 10 & 0.618 $\pm$ 0.095$^{*}$ \\
+    \bottomrule
+  \end{tabular}\\[2pt]
+  {\footnotesize $^{*}$Computed after tuning on the same data, so optimistic (see Section~4.2 of \cite{lindholm2022machine}).}
+\end{table}
+
+\todo{Discuss Table~\ref{tab:results}.}
+% Notes:
+% - Baseline: 81.9% accuracy but catches no high-demand hour -> accuracy is misleading.
+% - Both models beat the baseline clearly on F1.
+% - LogReg best on every holdout metric: 3 more high hours caught, 4 fewer false alarms.
+% - On CV the two models are close (0.635 vs 0.618, std ~0.08-0.10).
+% - Holdout is small (58 positives): one extra correct hour moves recall by ~1.7 points.
+% - Both have higher precision than recall; for this problem missing a high-demand hour
+%   (false negative) is likely worse than a false alarm.
+
+
+% =====================================================================
+\section{Model selection and conclusion}
+\todo{Which model goes to production and why; conclude.}
+% Notes:
+% - Choice: logistic regression (C = 10, one-hot features).
+% - Arguments: best holdout F1/recall/precision, at least as good on CV, simpler,
+%   coefficients are interpretable (which hours/weather push demand up).
+% - Final model is retrained on all 1600 rows before predicting the test set.
+% - Possible improvements: lower decision threshold to raise recall, feature engineering
+%   (rush hour, good-weather flag), drop uninformative 'snow'.
+% - [After test set release] Test-set result: \todo{fill in}.
+
+
+\medskip
+\bibliography{ref}
+\appendix
+\section{Appendix: code}
+\newpage
+\subsection*{split.py (data split and preprocessing)}
+\lstinputlisting[language=python]{code/split.py}
+\subsection*{eda.py (data analysis, from EDA.ipynb)}
+\lstinputlisting[language=python]{code/eda.py}
+\subsection*{report\_figures.py (figures in this report)}
+\lstinputlisting[language=python]{code/report_figures.py}
+\subsection*{baseline.py (naive baseline)}
+\lstinputlisting[language=python]{code/baseline.py}
+\subsection*{Method.py (logistic regression)}
+\lstinputlisting[language=python]{code/Method.py}
+\subsection*{knn.py (k-nearest neighbours, from knn.ipynb)}
+\lstinputlisting[language=python]{code/knn.py}
+
+
+
+\end{document}
